@@ -30,8 +30,8 @@ theorem leanXmssVerifierCorrect : runtimeRefinement config leanXmssVerifierBytec
 
 ## Build
 
-Lean 4 (`lean-toolchain`) and [EquiVM](https://github.com/lefterislazar/EquiVM) at its
-`bytes-casts` branch, which `lake` fetches:
+Lean 4 (`lean-toolchain`) and [EquiVM](https://github.com/argotorg/EquiVM), which `lake`
+fetches at the commit of `lake-manifest.json`:
 
 ```sh
 lake exe cache get                      # Mathlib's compiled files
