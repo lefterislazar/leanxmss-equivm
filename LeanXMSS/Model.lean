@@ -3,11 +3,14 @@ import LeanXMSS.Bytes
 /-!
 # LeanXmssVerifier: the verifier as a Lean function
 
-The functions of `SpecSyntax.lean` as functions on byte lists, in the shape in which both sides
-compute them.  The Stele side proves each specification function returns its model function
-(`SourceHash.lean`, `SourceChains.lean`, `SourceVerify.lean`); the EVM side proves the bytecode
-computes the same values (`Trace*.lean`).  Nothing here is trusted: it is the common vocabulary
-of the two halves.
+The verifier as functions on byte lists.  The two halves of the proof meet here and nowhere
+else:
+
+* `BytecodeModel.lean`: the bytecode does what `verifies` says (from `Trace*.lean`);
+* `SpecModel.lean`: the specification does what `verifies` says (from `Source*.lean`);
+* `Correct.lean`: so the bytecode refines the specification.
+
+This file imports neither the bytecode nor the specification.
 
 * a hash value, a slice, an address: `Bytes` (`List UInt8`);
 * `kec l` is `Ethereum.KEC` (the `KECCAK256` of the EVM and of Stele) on `l`;
@@ -135,6 +138,13 @@ def leSum (l : Bytes) : Nat → Nat
   | 0 => 0
   | n + 1 => leSum l n + (l.getD n 0).toNat * 2 ^ (8 * n)
 
+/-- A slice of a slice. -/
+theorem sl_sl (C : Bytes) (a b c d : Nat) (h : a + d ≤ b) (hcd : c ≤ d) :
+    sl (sl C a b) c d = sl C (a + c) (a + d) := by
+  unfold sl
+  rw [List.drop_take, List.take_take, List.drop_drop]
+  congr 1; omega
+
 /-! ## The verifier on the calldata `publicKey (36) ‖ message (36) ‖ signature (1894)` -/
 
 section
@@ -152,5 +162,25 @@ the root of the key. -/
 def accepts : Bool := decide (digitSum (dig C) = 147) && decide (reached C = pkRoot C)
 
 end
+
+/-! ## The contract
+
+What the contract does with a message is a function of its calldata alone: it returns `one`
+when `verifies` holds, and reverts when it does not.  `BytecodeModel.lean` proves this of the
+bytecode and `SpecModel.lean` of the specification. -/
+
+/-- Whether the contract accepts the calldata `cd`: it is the 1966 bytes
+`publicKey ‖ message ‖ signature` of a valid signature. -/
+def verifies (cd : ByteArray) : Bool := decide (cd.size = 1966) && accepts cd.toList
+
+/-- What the contract returns when it accepts: the 32-byte word `1`. -/
+def one : ByteArray := bs (be 32 1)
+
+theorem verifies_of_size_ne {cd : ByteArray} (h : cd.size ≠ 1966) : verifies cd = false := by
+  simp [verifies, h]
+
+theorem verifies_of_size {cd : ByteArray} (h : cd.size = 1966) :
+    verifies cd = accepts cd.toList := by
+  simp [verifies, h]
 
 end LeanXMSS.Model

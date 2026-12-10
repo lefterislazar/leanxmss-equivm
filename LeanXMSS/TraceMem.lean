@@ -1,5 +1,5 @@
 import LeanXMSS.Swar
-import LeanXMSS.Dispatch
+import LeanXMSS.BytecodeFacts
 
 /-!
 # Memory and calldata, byte by byte, for the EVM traces

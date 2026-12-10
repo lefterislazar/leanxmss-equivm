@@ -54,13 +54,6 @@ end
 
 /-! ## The model side of a pass -/
 
--- LIBRARY CANDIDATE: LeanXMSS.Model (list slices)
-theorem sl_sl (C : Bytes) (a b c d : Nat) (h : a + d ≤ b) (hcd : c ≤ d) :
-    sl (sl C a b) c d = sl C (a + c) (a + d) := by
-  unfold sl
-  rw [List.drop_take, List.take_take, List.drop_drop]
-  congr 1; omega
-
 theorem chainFrom_length (P : Bytes) (e i q : Nat) (v : Bytes) (hv : v.length = 18) :
     (chainFrom P e i q v).length = 18 := by
   by_cases hq : q < 3

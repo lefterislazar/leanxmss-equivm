@@ -185,10 +185,15 @@ Checked in particular:
 ## 5. For the proving session
 
 - **Theorem.** `leanXmssVerifierCorrect : runtimeRefinement config leanXmssVerifierBytecode
-  contract` in `Correct.lean` is proved: `leanXmssVerifierFallbackBody` in `Fallback.lean` is no
-  longer a stub. The rest of this section is the plan the scaffold handed over, kept as it was
-  written. There is no `contractRefinement`: no creation code, no constructor theorem, and
-  `Misc/prompt.md`'s constructor sections do not apply.
+  contract` in `Correct.lean` is proved, through the model: `BytecodeModel.lean` proves that the
+  bytecode does what `Model.verifies` says, `SpecModel.lean` that the specification does, and
+  `Correct.lean` composes the two. `Boundary.lean` checks that neither half depends on the
+  other's side. The rest of this section is the plan the scaffold handed over, kept as it was
+  written: its `Fallback.lean` is now `SpecModel.lean` (the Stele dispatch facts) and
+  `Correct.lean` (the bridge), and the generated `Common.lean` and `Dispatch.lean` are replaced
+  by `BytecodeFacts.lean`, which does not import the specification. There is no
+  `contractRefinement`: no creation code, no constructor theorem, and `Misc/prompt.md`'s
+  constructor sections do not apply.
 - **Dispatch.** `Fallback.lean` proves the Stele side: every calldata reaches the `fallback`
   (`dispatch_fallback`), its argument is the calldata (`fallbackCallargs_eq`), and it returns raw
   bytes (`fallbackReturnConvention_eq`). The bridges of `Reasoning/Reach.lean` and
