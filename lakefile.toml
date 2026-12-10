@@ -1,0 +1,16 @@
+name = "LeanXMSS"
+version = "0.1.0"
+defaultTargets = ["LeanXMSS"]
+
+# The kernel check of a bytecode file recurses once per byte; EquiVM builds its benchmarks with
+# the same stack.
+[[lean_lib]]
+name = "LeanXMSS"
+globs = ["LeanXMSS.+"]
+weakLeanArgs = ["--tstack=32768"]
+
+# Stele, the reasoning library and the scaffolding scripts.
+[[require]]
+name = "EquiVM"
+git = "https://github.com/lefterislazar/EquiVM.git"
+rev = "bytes-casts"
