@@ -1,4 +1,7 @@
 import LeanXMSS.PQValidatorRegistrations.Dispatch
+import LeanXMSS.PQValidatorRegistrations.PathFee
+import LeanXMSS.PQValidatorRegistrations.PathRequest
+import LeanXMSS.PQValidatorRegistrations.PathSystem
 
 /-!
 # PQValidatorRegistrations: the paths of the fallback
@@ -30,31 +33,31 @@ set to `EXCESS_INHIBITOR` when the calldata is not empty) and the count reset. -
 theorem pqValidatorRegistrationsSystemCallBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = pqValidatorRegistrationsBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsys : I.source = systemAddress) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  sorry
+    runtimeRefinementFor fork config contract σ σ₀ g A I :=
+  systemCallPath hwf hcode hsize hsys
 
 /-- A request of 2014 bytes from any other caller: the fee, the proof of possession (leaf 0, then
 the leanXMSS verifier), and the validator's record queued. -/
 theorem pqValidatorRegistrationsRequestBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = pqValidatorRegistrationsBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsys : I.source ≠ systemAddress) (hreq : I.calldata.size = 2014) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  sorry
+    runtimeRefinementFor fork config contract σ σ₀ g A I :=
+  requestPath hwf hcode hsys hreq
 
 /-- The fee getter: empty calldata from any other caller returns the fee as a word, and reverts
 with a value. -/
 theorem pqValidatorRegistrationsFeeGetterBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = pqValidatorRegistrationsBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsys : I.source ≠ systemAddress) (hempty : I.calldata.size = 0) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  sorry
+    runtimeRefinementFor fork config contract σ σ₀ g A I :=
+  feeGetterPath hcode hsys hempty
 
 /-- Any other calldata size from any other caller reverts, after the fee is computed. -/
 theorem pqValidatorRegistrationsOtherSizeBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = pqValidatorRegistrationsBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsys : I.source ≠ systemAddress) (hreq : I.calldata.size ≠ 2014)
     (hempty : I.calldata.size ≠ 0) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  sorry
+    runtimeRefinementFor fork config contract σ σ₀ g A I :=
+  otherSizePath hcode hsize hsys hreq hempty
 
 end LeanXMSS.PQValidatorRegistrations

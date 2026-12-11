@@ -254,9 +254,9 @@ No finding is left open.
   ```
 
   both proved from the stubs. The runtime one is the case split of the dispatch (caller, then
-  size) over the four theorems of `Fallback.lean`, which are the `sorry`s:
+  size) over the four theorems of `Fallback.lean` (stubs at hand-off, proved since: section 8):
   `…SystemCallBody`, `…RequestBody`, `…FeeGetterBody`, `…OtherSizeBody`. The constructor
-  (`Constructor.lean`, `sorry`) stores `EXCESS_PRE_FORK` at slot 0 and returns the runtime: the
+  (`Constructor.lean`, proved since) stores `EXCESS_PRE_FORK` at slot 0 and returns the runtime: the
   generated `typedConstructorRefinement` statement fits it as it is.
 - **The generated files.** `Selectors.lean` is an empty table and `Dispatch.lean` has no lemma.
   `Common.lean` is generated, with `storageWF`, `slotWord` and `systemAddress` added at its end;
@@ -329,3 +329,29 @@ the starting gas (below `0x636` in the request path, `140 · 1024 + 32` in the s
   `RegistrationTest.lean` adds the cases of section 2. `scaffold.py difftest` was run with
   `--no-register`, as for the verifier, and `SYSTEM_ADDRESS` and the contract's fees were added
   to the generated `DiffTarget.lean`'s callers and words.
+
+## 8. The proof
+
+Both theorems of `Correct.lean` are proved, with no unproved step and no new axiom. Each path of `Fallback.lean`
+is a `*Path` theorem that joins a bytecode trace (`Trace*`) and a run of the specification
+(`Source*`) over a shared model (`*Model`, `Req*`), through `refine_oog`/`refine_rev`/
+`refine_ret`/`refine_static` (`PathFee.lean`, `PathRequest.lean`).
+
+| Path | Joined in | Bytecode | Specification | Shared |
+|---|---|---|---|---|
+| fee (all other callers) | `PathFee.fee_split` | `TraceFee` | `SourceFee`, `SourceStorage` | `FeeModel` |
+| fee getter, other sizes | `PathFee` | block summaries | `SourceFallback` | |
+| request | `PathRequest` | `TraceRequest`, `TraceV*` (verifier at 231–955) | `SourceRequest`, `SourceReqTail`, `SourceVerifier` | `VerifyModel`, `ReqModel`, `ReqLeaf` |
+| system call | `PathSystem` | `TraceSystem` | `SourceSystem`, `SourceSystemStorage` | `SourceSystemModel` |
+| constructor | `Constructor` | `CreationBlocks_001` | | |
+
+- *The fee.* Both sides iterate `fstep` (`FeeModel.lean`) on the same words. If the accumulator
+  is not zero within `g` turns the bytecode runs out of gas (each turn costs 87); otherwise both
+  return `feeOf e n` for the first `n` where it is zero.
+- *The request.* `reqMap` (`ReqModel.lean`) is the account map block 955 leaves, by definition;
+  `SourceReqTail.addTail_ok` shows the specification's stores leave the same. The leaf check is
+  `leafZero` on both sides (`ReqLeaf.lean`); the verifier's message is `vMsg`, and the verifier's
+  input `vInput` (`VerifyModel.lean`).
+- *Static mode.* Both sides halt at the first store (block 955 / `count = …` on the request path,
+  1147/1155 / `dequeue`'s stores on the system path).
+- Contract-independent lemmas are tagged `-- LIBRARY CANDIDATE`.
