@@ -88,8 +88,8 @@ record (overwritten by its first `MSTORE`) or past the `104 n` returned bytes.
 ## 5. For the proving session
 
 As for the validator: `Correct.lean` (`pqBuilderRegistrationsCorrect`,
-`pqBuilderRegistrationsContractCorrect`) is proved from the four stubs of `Fallback.lean` and
-the constructor stub. The verifier runs with the key at 48 and the signature at 84
+`pqBuilderRegistrationsContractCorrect`) is proved from the four theorems of `Fallback.lean` and
+the constructor (stubs at hand-off, proved since: section 8). The verifier runs with the key at 48 and the signature at 84
 (`leanxmss_builder_test` is sys-asm's wrapper for those offsets).
 
 ## 6. Gas bound and storage precondition
@@ -101,3 +101,20 @@ item `k` is `4 + 4 k` modulo `2^256` in the bytecode, and solc's layout of the f
 ## 7. Deviations from `Misc/scaffold-prompt.md`
 
 The validator's.
+
+## 8. The proof
+
+Both theorems of `Correct.lean` are proved, with no unproved step and no new axiom. The proof is
+the validator's (`../PQValidatorRegistrations/HANDOFF.md`, section 8), file for file, with:
+
+- the pcs of this bytecode (the same blocks, shifted: 189 → 187, 231 → 229, 955 → 953, 1062 →
+  1052, …);
+- `TARGET_PER_BLOCK = 2` in the fee (`feeEW`) and in `updateExcess`;
+- requests of 1978 bytes, the signature at calldata 84: `vInput cd = cd[48:84] ‖ vMsg cd ‖
+  cd[84:1978]` (`VerifyModel.lean`), the leaf index at bytes 84 .. 87 (`ReqLeaf.lean`), and the
+  verifier's signature loads 36 bytes lower (`TraceV*`: `vIn_sl` for the key, `vIn_slS` for the
+  signature);
+- four-word records: `reqMap` (`ReqModel.lean`) has the six stores of block 953, `word3` is
+  `input[64:84] ‖ 0^12` (`SourceReqTail.lean`), and the system call returns 104-byte records
+  (`SourceSystemModel.lean`, `TraceSystem.lean`);
+- the runtime of 1275 bytes in the constructor.

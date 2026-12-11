@@ -1,4 +1,7 @@
 import LeanXMSS.PQBuilderRegistrations.Dispatch
+import LeanXMSS.PQBuilderRegistrations.PathFee
+import LeanXMSS.PQBuilderRegistrations.PathSystem
+import LeanXMSS.PQBuilderRegistrations.PathRequest
 
 /-!
 # PQBuilderRegistrations: the paths of the fallback
@@ -30,31 +33,31 @@ set to `EXCESS_INHIBITOR` when the calldata is not empty) and the count reset. -
 theorem pqBuilderRegistrationsSystemCallBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = pqBuilderRegistrationsBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsys : I.source = systemAddress) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  sorry
+    runtimeRefinementFor fork config contract σ σ₀ g A I :=
+  systemCallPath hwf hcode hsize hsys
 
 /-- A request of 1978 bytes from any other caller: the fee, the proof of possession (leaf 0, then
 the leanXMSS verifier), and the builder's record queued. -/
 theorem pqBuilderRegistrationsRequestBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = pqBuilderRegistrationsBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsys : I.source ≠ systemAddress) (hreq : I.calldata.size = 1978) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  sorry
+    runtimeRefinementFor fork config contract σ σ₀ g A I :=
+  requestPath hwf hcode hsys hreq
 
 /-- The fee getter: empty calldata from any other caller returns the fee as a word, and reverts
 with a value. -/
 theorem pqBuilderRegistrationsFeeGetterBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = pqBuilderRegistrationsBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsys : I.source ≠ systemAddress) (hempty : I.calldata.size = 0) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  sorry
+    runtimeRefinementFor fork config contract σ σ₀ g A I :=
+  feeGetterPath hcode hsys hempty
 
 /-- Any other calldata size from any other caller reverts, after the fee is computed. -/
 theorem pqBuilderRegistrationsOtherSizeBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = pqBuilderRegistrationsBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsys : I.source ≠ systemAddress) (hreq : I.calldata.size ≠ 1978)
     (hempty : I.calldata.size ≠ 0) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  sorry
+    runtimeRefinementFor fork config contract σ σ₀ g A I :=
+  otherSizePath hcode hsize hsys hreq hempty
 
 end LeanXMSS.PQBuilderRegistrations
