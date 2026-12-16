@@ -1,4 +1,4 @@
-import LeanXMSS.TraceBlocks
+import LeanXMSS.Verifier.TraceBlocks
 
 /-!
 # The EVM trace, part 3: the 18 passes of the chain loop (pc 261–594)

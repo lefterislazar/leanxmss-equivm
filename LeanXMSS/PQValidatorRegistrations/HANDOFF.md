@@ -2,7 +2,7 @@
 
 The EIP-8483 contract for registrations of post-quantum material for validators, in Geas, from
 [ethereum/sys-asm#60](https://github.com/ethereum/sys-asm/pull/60). Scaffolded with EquiVM's
-`Misc/scaffold-prompt.md`, as `../HANDOFF.md` did for the verifier: the contract is neither
+`Misc/scaffold-prompt.md`, as `../Verifier/HANDOFF.md` did for the verifier: the contract is neither
 Solidity nor Vyper, and section 7 lists the steps done by hand. `PQBuilderRegistrations` is the
 same contract with other constants; its `HANDOFF.md` lists the differences and refers here for the
 rest.
@@ -31,7 +31,7 @@ geas -a -no-nl src/pq_validator_registrations/main.eas | cmp - bytecode/pq_valid
 geas -a -no-nl src/pq_validator_registrations/ctor.eas | cmp - bytecode/pq_validator_registrations/ctor.hex
 ```
 
-The leanXMSS refinement (`../HANDOFF.md`) pins sys-asm at `a38d73bc`. The PR has two commits
+The leanXMSS refinement (`../Verifier/HANDOFF.md`) pins sys-asm at `a38d73bc`. The PR has two commits
 since: `e00c527` grows `pq_data` from 68 to 72 bytes in this contract (leanVM
 `bindings-v0.23.0-beta.3`), and `fa4dbd6` syncs the test vectors. `leanxmss.eas` changed by one
 comment line (`beta.2` → `beta.3`); `leanxmss_test/main.hex` and the builder contract are the
@@ -75,11 +75,11 @@ PQBuilderRegistrations: 225 cases: 158 agree (51 successful), 3 disagree, 0 stuc
 
 - **Requests that register.** evmlean's `CHAINID` is the constant 1, and the proof-of-possession
   vectors of leanxmss-evm-verifier are for chain `0x7a69`. So
-  [vectors/pop/sign_pop.py](../vectors/pop/sign_pop.py) signs new ones for chain 1, with a
-  leanXMSS key over leaf 0 only, from the specification (`../SpecSyntax.lean`), with a Keccak of
+  [vectors/sign_pop.py](../vectors/sign_pop.py) signs new ones for chain 1, with a
+  leanXMSS key over leaf 0 only, from the specification (`../Verifier/SpecSyntax.lean`), with a Keccak of
   its own (checked against `POP_DOMAIN`). It checks each signature with its own `verify`; the
   run checks them on the bytecode, where they register. Two per contract, in
-  [vectors/pop/requests.txt](../vectors/pop/requests.txt).
+  [vectors/requests.txt](../vectors/requests.txt).
 - **Targeted cases**, each with its expected outcome (at an excess near `2^256` the fee loop may
   not end within the gas, and running out of gas is then accepted): the fee getter at 8 excesses
   × 5 counts,
@@ -121,7 +121,7 @@ with sys-asm's sizes, and from the bytecode where the two differ. Its functions 
 | `verify`, `leafIndex`, … | `leanxmss_verify`, `signature_index` | `%LeanXmssVerify`, the leaf check |
 
 **The verifier is shared.** `verify` and the eleven functions it calls, and the constants they
-use, are those of `../SpecSyntax.lean` (`LeanXmssReference.sol`), copied without change: a
+use, are those of `../Verifier/SpecSyntax.lean` (`LeanXmssReference.sol`), copied without change: a
 contract cannot call a function it does not declare. `SpecChecks.lean` checks that the copy is
 identical (`verifierFunctions_eq`, `verifierConstants_eq`, by `rfl`), so the lemmas of the
 leanXMSS refinement about `verify` apply here.
@@ -198,7 +198,7 @@ Every block of `PQValidatorRegistrations.report.md` was walked against the speci
 | 214–220 | `CALLVALUE < fee` → revert | `require(msg.value >= fee)` |
 | 221–230 | `CALLDATALOAD(120) >> 224` ≠ 0 → revert | `require(leafIndex(input[120 : 2014]) == 0)` |
 | 231–280 | `%ProofMessage`: `POP_DOMAIN`, `CHAINID`, `CALLDATACOPY` of 84 bytes, `KECCAK256` of 148; `msg_lo = 0` | `digest = keccak256(abi.encodePacked(POP_DOMAIN, block.chainid, input[0 : 84]))`, `message = digest ‖ bytes4(0)` |
-| 281–954 | `%LeanXmssVerify(48, 120, @revert)`: the blocks of `../HANDOFF.md` section 4 at the key offset 48 and the signature offset 120 | `verify(input[48 : 84], message, input[120 : 2014])`, `require(accepted)` |
+| 281–954 | `%LeanXmssVerify(48, 120, @revert)`: the blocks of `../Verifier/HANDOFF.md` section 4 at the key offset 48 and the signature offset 120 | `verify(input[48 : 84], message, input[120 : 2014])`, `require(accepted)` |
 | 955–963 | `SLOAD 1`, `+ 1`, `SSTORE 1` | `count = uint256(count + 1)` |
 | 964–973 | `SLOAD 3`, `5 tail + 4` | `tail = queueTail`; the slot of `queue[tail]` |
 | 974–1013 | five `SSTORE`s: `CALLER`, `CALLDATALOAD(0)`, `(32)`, `(64)`, `(96) >> 64 << 64` | `queue[tail].sourceAddress = uint256(uint160(msg.sender))`, `word1 = bytes32(input[0 : 32])`, `word2`, `word3`, `word4 = bytes32(input[96 : 120] ‖ bytes8(0))` |
@@ -263,14 +263,14 @@ No finding is left open.
   its `transitions_eq` warns that its `simp` does nothing. `Correct.lean` replaces the generated
   one, whose case split is over selectors.
 - **Dispatch.** As in the leanXMSS refinement, every calldata reaches the `fallback`, its argument
-  is the calldata, and it returns raw bytes. `../SpecModel.lean` proves that for the verifier's
+  is the calldata, and it returns raw bytes. `../Verifier/SpecModel.lean` proves that for the verifier's
   contract (`dispatch_fallback`, `fallbackCallargs_eq`, `fallbackReturnConvention_eq`, and
-  `returnDataEquiv.rawBytes` in `../Correct.lean`); the same proofs apply here.
+  `returnDataEquiv.rawBytes` in `../Verifier/Correct.lean`); the same proofs apply here.
 - **Reuse.** `verifierFunctions_eq` puts the leanXMSS lemmas about `verify` in reach. The bytecode
   half reads the key at calldata offset 48 and the signature at 120 instead of 0 and 72, with the
   message from the stack instead of calldata, and memory that is not zero
   (`leanxmss_validator_test` is sys-asm's wrapper for exactly that, and `leanxmss.eas` states that
-  the verifier does not need zero memory). `../BytecodeModel.lean`'s `Model.verifies` is stated on
+  the verifier does not need zero memory). `../Verifier/BytecodeModel.lean`'s `Model.verifies` is stated on
   1966 bytes of calldata; `Model.accepts` is the part about the three fields, which the bytecode
   half here needs at the new offsets. The block summaries are generated for this bytecode;
   the verifier's blocks have the same shapes at other pcs.
@@ -306,7 +306,8 @@ the starting gas (below `0x636` in the request path, `140 · 1024 + 32` in the s
   (`tail`) is below `QUEUE_CAPACITY = 2^64`; with `head ≤ tail`, `tail - head` does not wrap and
   every index the system call uses (`head + i < tail`) is below it too.
 - *Kept.* A system call keeps it (the new head is at most the tail, or both are 0). A request
-  keeps it unless `queueTail` was `2^64 - 1`. The deployed contract starts at `0, 0`. So the
+  keeps it unless `queueTail` was `2^64 - 1`. The deployed contract starts at `0, 0`.
+  `PostState.lean` proves the three. So the
   precondition fails only after `2^64 - 1` requests. Each runs the verifier (103 `KECCAK256`s)
   and changes the count and the tail, so it takes over 10,000 gas, and `2^64` of them more than
   `10^23` gas, which no chain reaches.
@@ -321,7 +322,7 @@ the starting gas (below `0x636` in the request path, `140 · 1024 + 32` in the s
   sources (section 1). `scaffold.py all` was run as its `lean`, `blocks`, `difftest` and `check`
   parts.
 - **Steps 3–4.** No `sol2stele.py`: there is no Solidity. `SpecSyntax.lean` was written by hand
-  from the EIP, the bytecode, and `../SpecSyntax.lean`, and has no hole.
+  from the EIP, the bytecode, and `../Verifier/SpecSyntax.lean`, and has no hole.
 - **Step 5.** `proof_skeleton.py --wf` is only for Vyper. The skeleton was generated without it;
   `storageWF` was added to `Common.lean`, `Correct.lean` was replaced to state the refinement
   with it, and `Fallback.lean` holds the per-path stubs. `SpecChecks.lean` is new.

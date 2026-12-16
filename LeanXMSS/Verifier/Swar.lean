@@ -1,4 +1,4 @@
-import LeanXMSS.Model
+import LeanXMSS.Verifier.Model
 
 /-!
 # The codeword check of the bytecode (pc 123–209)

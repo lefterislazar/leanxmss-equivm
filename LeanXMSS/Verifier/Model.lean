@@ -1,4 +1,4 @@
-import LeanXMSS.Bytes
+import LeanXMSS.Verifier.Bytes
 
 /-!
 # LeanXmssVerifier: the verifier as a Lean function

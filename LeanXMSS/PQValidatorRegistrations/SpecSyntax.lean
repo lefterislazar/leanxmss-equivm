@@ -16,7 +16,7 @@ a 36-byte leanXMSS key, a 1894-byte signature).  Where the pseudocode and the by
 order, the specification follows the bytecode; `HANDOFF.md` lists the places.
 
 The proof of possession is checked with `verify` and `leafIndex`, which are the functions of
-`LeanXMSS/SpecSyntax.lean` (`LeanXmssReference.sol`) copied without change, with the constants
+`LeanXMSS/Verifier/SpecSyntax.lean` (`LeanXmssReference.sol`) copied without change, with the constants
 they use.  `Spec.lean` checks that the copy is identical.
 
 The bytecode has no selector dispatch.  It dispatches on the caller and on the calldata size, so
@@ -92,7 +92,7 @@ def contractSyntax : ContractDecl := solidity% contract PQValidatorRegistrations
   -- word the bytecode pushes.
   bytes32 constant POP_DOMAIN = keccak256("leanXMSS registration proof of possession v1");
 
-  -- The constants of `LeanXMSS/SpecSyntax.lean`, unchanged.
+  -- The constants of `LeanXMSS/Verifier/SpecSyntax.lean`, unchanged.
   -- `n`: the length of a hash value, in bytes.
   uint256 constant N = 18;
   -- `v`: the chains of a one-time key, which have the positions 0 to 3.
@@ -248,7 +248,7 @@ def contractSyntax : ContractDecl := solidity% contract PQValidatorRegistrations
     excess = next;
   }
 
-  -- The verifier: the functions of `LeanXMSS/SpecSyntax.lean`, unchanged.
+  -- The verifier: the functions of `LeanXMSS/Verifier/SpecSyntax.lean`, unchanged.
 
   -- `Ver(root, P, M, σ)`: whether `signature` is a signature of `message` under `publicKey`.
   function verify(bytes publicKey, bytes message, bytes signature) internal returns (bool) {

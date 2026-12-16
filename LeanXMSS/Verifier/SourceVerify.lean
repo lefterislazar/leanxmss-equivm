@@ -1,4 +1,4 @@
-import LeanXMSS.SourceChains
+import LeanXMSS.Verifier.SourceChains
 
 /-!
 # LeanXmssVerifier: `otsLeaf`, `root`, `verify` and the `fallback` body of the specification

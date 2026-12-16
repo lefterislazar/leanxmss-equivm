@@ -1,5 +1,5 @@
-import LeanXMSS.Spec
-import LeanXMSS.Model
+import LeanXMSS.Verifier.Spec
+import LeanXMSS.Verifier.Model
 import Reasoning.SteleBody
 
 /-!

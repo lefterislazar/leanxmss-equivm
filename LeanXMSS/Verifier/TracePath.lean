@@ -1,4 +1,4 @@
-import LeanXMSS.TracePass
+import LeanXMSS.Verifier.TracePass
 
 /-!
 # The EVM trace, part 4: the leaf, the authentication path and the final check (pc 595–698)

@@ -1,6 +1,6 @@
 import LeanXMSS.PQValidatorRegistrations.TraceFee
 import LeanXMSS.PQValidatorRegistrations.SourceSystemModel
-import LeanXMSS.TraceMem
+import LeanXMSS.Verifier.TraceMem
 
 /-!
 # The EVM trace of a call from `SYSTEM_ADDRESS` (pc 0, 1037–1292)

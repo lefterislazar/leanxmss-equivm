@@ -1,4 +1,4 @@
-import LeanXMSS.Model
+import LeanXMSS.Verifier.Model
 
 /-!
 # The proof of possession, as a function of the calldata
@@ -9,7 +9,7 @@ signature (1894)`.  The leanXMSS key is `pq_data[0 : 36]` (calldata `48 .. 84`) 
 
 `vInput cd` puts the three in the layout of the leanXMSS verifier's calldata,
 `key (36) ‖ message (36) ‖ signature (1894)`, so `Model.accepts (vInput cd)` is the check of
-both halves: the bytecode's verifier (pc 231–954, the verifier of `LeanXMSS/` at pc + 264, with
+both halves: the bytecode's verifier (pc 231–954, the verifier of `LeanXMSS/Verifier/` at pc + 264, with
 its calldata loads at + 48) and the specification's `verify`.
 -/
 

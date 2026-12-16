@@ -1,4 +1,4 @@
-import LeanXMSS.TracePath
+import LeanXMSS.Verifier.TracePath
 
 /-!
 # The bytecode follows the model

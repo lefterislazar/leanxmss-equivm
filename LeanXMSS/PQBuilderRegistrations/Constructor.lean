@@ -1,7 +1,7 @@
 import LeanXMSS.PQBuilderRegistrations.Common
 import LeanXMSS.PQBuilderRegistrations.CreationBytecode
 import LeanXMSS.PQBuilderRegistrations.CreationBlocks_001
-import LeanXMSS.TraceMem
+import LeanXMSS.Verifier.TraceMem
 
 /-!
 # PQBuilderRegistrations constructor correctness

@@ -1,5 +1,5 @@
 import Reasoning.Reach
-import LeanXMSS.Bytecode
+import LeanXMSS.Verifier.Bytecode
 
 variable {fork : Ethereum.Fork}
 

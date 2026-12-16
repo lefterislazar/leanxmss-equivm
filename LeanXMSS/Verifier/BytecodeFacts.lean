@@ -1,6 +1,6 @@
-import LeanXMSS.RuntimeBlocks_001
-import LeanXMSS.RuntimeBlocks_002
-import LeanXMSS.RuntimeBlocks_003
+import LeanXMSS.Verifier.RuntimeBlocks_001
+import LeanXMSS.Verifier.RuntimeBlocks_002
+import LeanXMSS.Verifier.RuntimeBlocks_003
 import Reasoning.WordArithmetic
 import Reasoning.MemCascade
 import Mathlib.Tactic.IntervalCases

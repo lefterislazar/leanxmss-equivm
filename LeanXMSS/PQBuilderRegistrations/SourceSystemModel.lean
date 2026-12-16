@@ -1,4 +1,4 @@
-import LeanXMSS.Bytes
+import LeanXMSS.Verifier.Bytes
 import Reasoning.Solc
 import Reasoning.WordArithmetic
 import LeanXMSS.PQBuilderRegistrations.FeeModel

@@ -1,4 +1,4 @@
-import LeanXMSS.SpecSyntax
+import LeanXMSS.Verifier.SpecSyntax
 import Stele.Semantics
 import Stele.SolidityLayout
 import Stele.MetaSolidityLayout

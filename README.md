@@ -1,206 +1,320 @@
-# EIP-8483 contracts: refinement proofs
+# EIP-8483 registration contracts: specifications and refinement proofs
 
-Machine-checked proofs, in Lean 4 with [EquiVM](https://github.com/argotorg/EquiVM), about three
-contracts of [EIP-8483](https://github.com/ethereum/EIPs/pull/12609) as
-[ethereum/sys-asm#60](https://github.com/ethereum/sys-asm/pull/60) implements them:
+[EIP-8483](https://eips.ethereum.org/EIPS/eip-8483) has two system contracts, in which validators
+and builders register post-quantum keys. This repository has a specification of each, and Lean
+proofs that the deployed bytecode refines it:
 
-| Contract | Directory | Specification follows |
+| Contract | Specification | Proofs | Runtime bytecode |
+|---|---|---|---|
+| `pq_validator_registrations` | [`SpecSyntax.lean`](LeanXMSS/PQValidatorRegistrations/SpecSyntax.lean) | [`Correct.lean`](LeanXMSS/PQValidatorRegistrations/Correct.lean) | 1297 bytes |
+| `pq_builder_registrations` | [`SpecSyntax.lean`](LeanXMSS/PQBuilderRegistrations/SpecSyntax.lean) | [`Correct.lean`](LeanXMSS/PQBuilderRegistrations/Correct.lean) | 1275 bytes |
+
+The contracts are written in [Geas](https://github.com/fjl/geas), EVM assembly, in
+[ethereum/sys-asm#60](https://github.com/ethereum/sys-asm/pull/60). The specifications are written
+in the Solidity-like language of [EquiVM](https://github.com/argotorg/EquiVM), Stele, with named
+storage, structs, loops and internal functions, in about 240 lines of code each.
+
+**Status: proved.** Every message to a contract either runs out of gas or ends as the
+specification says, under a [precondition on the queue's indices](#the-storage-precondition): an
+invariant, which is proved, and a bound on the tail, which is assumed and takes about `2^64` requests
+to reach. The theorems have no `sorry` and no axiom beyond Lean's
+three (`propext`, `Classical.choice`, `Quot.sound`), and their proofs use no `native_decide` and no
+`bv_decide`.
+
+**Version.** These are the "devnet-0" contracts: the bytecode of sys-asm#60 at `fa4dbd67`. The
+"devnet-1" contracts of [sys-asm#62](https://github.com/ethereum/sys-asm/pull/62) (a draft, as of
+2026-12-16) are not covered. They have a fixed fee, other request sizes and validator
+consolidations, accept a signature at any leaf, and call a separate contract to check it.
+
+## What the contracts do
+
+Each contract is a queue of registration requests. Anyone can add a request for a fee, and the
+system call at the end of each block takes requests out. There are no function selectors: the
+contracts dispatch on the caller and on the size of the calldata.
+
+| Caller | Calldata | Effect |
 |---|---|---|
-| the leanXMSS signature verifier | `LeanXMSS/` | the Solidity reference `LeanXmssReference.sol` of `ethereum/leanxmss-evm-verifier` |
-| `pq_validator_registrations` | `LeanXMSS/PQValidatorRegistrations/` | EIP-8483's pseudocode (there is no high-level reference) |
-| `pq_builder_registrations` | `LeanXMSS/PQBuilderRegistrations/` | the same, with the builder's constants |
+| `SYSTEM_ADDRESS` | any | returns up to 1024 queued records and removes them, updates the excess, and resets the count; non-empty calldata disables the queue |
+| any other | a request, of the exact size | checks the fee and the proof of possession, and queues a record |
+| any other | empty, with no value | returns the current fee |
+| any other | anything else | reverts |
 
-For each, the theorem is that the deployed **bytecode refines a specification**: on every input,
-the bytecode either runs out of gas or ends as the specification does (the same result, the same
-return data, the same accounts afterwards). For the registration contracts this is under a
-precondition on the queue indices in storage, described below.
+The two contracts differ only in these numbers and in the layout that follows from them:
 
-**All three are written in [Geas](https://github.com/fjl/geas), EVM assembly, not compiled from a
-high-level language.** The bytecode is what the proofs are about; it is assembled with geas v0.3.3
-from the `.eas` sources of sys-asm#60, which are pinned under each `contracts/` directory with
-their hashes and reproduce the bytecode byte for byte (each `HANDOFF.md`, section 1). There is no
-Solidity or Vyper source whose compiler output is being checked. The specifications are separate
-programs in Stele's Solidity notation, written for these proofs:
+| | Validator | Builder |
+|---|---|---|
+| BLS public key | 48 bytes | 48 bytes |
+| `pq_data` | 72 bytes; the first 36 are the leanXMSS key | 36 bytes, the leanXMSS key |
+| Signature | 1894 bytes | 1894 bytes |
+| Request | 2014 bytes | 1978 bytes |
+| Record returned by the system call | 140 bytes | 104 bytes |
+| Storage words per queued request | 5 | 4 |
+| Target requests per block | 512 | 2 |
 
-- for the verifier, from the Solidity reference, which is an independent implementation of the
-  same algorithm (`LeanXMSS/HANDOFF.md` lists where the specification departs from it);
-- for the registration contracts, by hand from EIP-8483's pseudocode, with the sizes of sys-asm's
-  code, which the EIP text has not caught up with. Their check of the proof of possession is the
-  verifier's specification, copied without change.
+## The specifications
 
-So a theorem here says that the Geas program does what its specification says. What the
-specification says is for a reader to check against the EIP: each `HANDOFF.md` has the audit of
-the specification against the bytecode and the EIP, and the differential runs.
+There is no Solidity reference for these contracts. The specifications were written for this
+repository from EIP-8483's pseudocode of that version, with the sizes and the order of operations
+of sys-asm's code.
 
-## The verifier
+Storage is four words and a queue of structs. For the validator:
 
-The bytecode and the specification meet at a model, `Model.verifies`: a Lean function from the
-calldata to whether the contract accepts it. There are three theorems.
+```solidity
+struct Registration {
+  uint256 sourceAddress;
+  bytes32 word1;  -- validator_pubkey[0 : 32]
+  bytes32 word2;  -- validator_pubkey[32 : 48] ‖ pq_data[0 : 16]
+  bytes32 word3;  -- pq_data[16 : 48]
+  bytes32 word4;  -- pq_data[48 : 72] ‖ 0^8
+}
 
-**The bytecode follows the model** (`LeanXMSS/BytecodeModel.lean`). It is a statement about the
-EVM and the model alone:
-
-```lean
-theorem leanXmssVerifierBytecode_model
-    (hcode : I.code = leanXmssVerifierBytecode) (hsize : I.calldata.size < UInt256.size) :
-    Ξ fork σ σ₀ g A I = .error .OutOfGass ∨
-      if Model.verifies I.calldata then
-        ∃ g' A', Ξ fork σ σ₀ g A I = .ok (.success (σ, g', A') Model.one)
-      else ∃ g' o, Ξ fork σ σ₀ g A I = .ok (.revert g' o)
+uint256 excess;
+uint256 count;
+uint256 queueHead;
+uint256 queueTail;
+Registration[18446744073709551616] queue;
 ```
 
-Run on any state with any gas, the bytecode runs out of gas, or returns the word `1` and leaves
-the accounts as they were when the model accepts the calldata, or reverts when it does not.
+The fallback has the dispatch:
 
-**The specification follows the model** (`LeanXMSS/SpecModel.lean`). It is a statement about
-Stele's execution of the specification and the model alone:
-
-```lean
-theorem leanXmssVerifierSpec_model :
-    ∃ res, steleExec fork config contract ∅ σ σ₀ g A I res .rawBytes ∧
-      if Model.verifies I.calldata then
-        ∃ cs, res = .returned cs (initState σ σ₀ (.ofUInt256 g) A I) (some [.bytes Model.one])
-      else res = .reverted
+```solidity
+fallback(bytes input) external payable returns (bytes) {
+  if (msg.sender == SYSTEM_ADDRESS) {
+    var requests = processRequests(input);
+    return requests;
+  }
+  var fee = getFee();
+  if (input.length == REQUEST_SIZE) {
+    var _added = addRequest(input, fee);
+    return bytes("");
+  }
+  -- The fee getter.
+  require(input.length == 0);
+  require(msg.value == 0);
+  return abi.encodePacked(uint256(fee));
+}
 ```
 
-**The bytecode refines the specification** (`LeanXMSS/Correct.lean`), from the two:
+Adding a request, for the validator:
 
-```lean
-theorem leanXmssVerifierCorrect : runtimeRefinement config leanXmssVerifierBytecode contract
+```solidity
+function addRequest(bytes input, uint256 fee) internal {
+  require(msg.value >= fee);
+
+  var leaf = leafIndex(input[INPUT_SIZE : REQUEST_SIZE]);
+  require(leaf == 0);
+  bytes32 digest = keccak256(abi.encodePacked(bytes32(POP_DOMAIN), uint256(block.chainid),
+    bytes(input[0 : SIGNED_LENGTH])));
+  bytes message = bytes.concat(digest, bytes4(0));
+  var accepted = verify(input[XMSS_PUBKEY_OFFSET : SIGNED_LENGTH], message,
+    input[INPUT_SIZE : REQUEST_SIZE]);
+  require(accepted);
+
+  count = uint256(count + 1);
+
+  uint256 tail = queueTail;
+  queue[tail].sourceAddress = uint256(uint160(msg.sender));
+  queue[tail].word1 = bytes32(input[0 : 32]);
+  queue[tail].word2 = bytes32(input[32 : 64]);
+  queue[tail].word3 = bytes32(input[64 : 96]);
+  queue[tail].word4 = bytes32(bytes.concat(input[96 : INPUT_SIZE], bytes8(0)));
+  emit Registered(abi.encodePacked(address(msg.sender), bytes(input[0 : INPUT_SIZE])));
+  queueTail = uint256(tail + 1);
+}
 ```
 
-- `leanXmssVerifierBytecode` (`LeanXMSS/Bytecode.lean`) is the 702-byte runtime code of the
-  `leanxmss_test` wrapper of sys-asm, pinned in `LeanXMSS/runtime.hex`.
-- `contract` (`LeanXMSS/SpecSyntax.lean`) is the specification, in Stele's Solidity notation. It
-  follows `LeanXmssReference.sol`; `LeanXMSS/HANDOFF.md` lists the differences.
-- `Model.verifies` (`LeanXMSS/Model.lean`) is the verifier as functions on byte lists.
-- `runtimeRefinement` is defined in EquiVM's `Stele/Refine.lean`.
-
-What each theorem asks a reader to trust is different. The first needs the EVM semantics and
-the model, and nothing of Stele. The third needs the EVM semantics, Stele's semantics and the
-specification, and not the model, which is then only the route of the proof.
-
-`LeanXMSS/Boundary.lean` checks the separation when it is compiled: the first theorem depends on
-no definition of Stele and on nothing of the specification, and the second neither on the
-bytecode nor on the EVM's execution function.
-
-### Layout of `LeanXMSS/`
-
-| Path | Content |
+| Function | What it does |
 |---|---|
-| `LeanXMSS/Model.lean`, `Bytes.lean` | the model; it imports neither side |
-| `LeanXMSS/Bytecode.lean`, `RuntimeBlocks_*.lean`, `BytecodeFacts.lean` | the bytecode and its block summaries |
-| `LeanXMSS/Swar.lean`, `Trace*.lean`, `BytecodeModel.lean` | the bytecode follows the model |
-| `LeanXMSS/SpecSyntax.lean`, `Spec.lean` | the specification |
-| `LeanXMSS/Source*.lean`, `SpecModel.lean` | the specification follows the model |
-| `LeanXMSS/Correct.lean` | the refinement, from the two |
-| `LeanXMSS/Boundary.lean` | the check that the two halves share only the model |
-| `LeanXMSS/contracts/` | the reference and the Geas sources, pinned by `LeanXMSS/sources.sha256` |
-| `LeanXMSS/vectors/`, `VectorTest.lean`, `DiffTarget.lean` | test vectors run on the bytecode and on the specification |
-| `LeanXMSS/HANDOFF.md` | provenance, the audit of the specification against the bytecode, and its differences from the reference |
+| `addRequest` | checks the value against the fee and the proof of possession, then queues a record |
+| `getFee`, `fakeExponential` | the fee: fixed before the first system call, then rising with the excess of requests; reverts when the queue is disabled |
+| `processRequests`, `dequeue` | the system call: returns the records and advances the queue |
+| `updateExcess` | updates the excess, or disables the queue when the system call has calldata |
+| `verify` and the functions after it | the leanXMSS signature check, which the bytecode has inline |
 
-### Build
+The proof of possession is a leanXMSS signature at leaf 0 by the registered key. Its message binds
+the key to the BLS key and to the chain. `SpecChecks.lean` in each directory checks that the named
+constants are the numbers in the bytecode.
 
-Lean 4 (`lean-toolchain`) and [EquiVM](https://github.com/argotorg/EquiVM):
-
-```sh
-lake exe cache get                      # Mathlib's compiled files
-lake build LeanXMSS.Correct
-```
-
-### Checks
-
-```sh
-# the axioms of the three theorems: propext, Classical.choice, Quot.sound
-echo 'import LeanXMSS.Correct
-#print axioms LeanXMSS.leanXmssVerifierBytecode_model
-#print axioms LeanXMSS.leanXmssVerifierSpec_model
-#print axioms LeanXMSS.leanXmssVerifierCorrect' > /tmp/axioms.lean && lake env lean /tmp/axioms.lean
-
-# the boundary between the two halves
-lake build LeanXMSS.Boundary
-
-# the vectors, on the bytecode and on the specification
-lake build LeanXMSS.VectorTest && lake env lean --run LeanXMSS/VectorTest.lean
-
-# the pinned sources and the generated files
-python3 .lake/packages/EquiVM/scripts/scaffold.py check \
-  --dir LeanXMSS --contract LeanXmssVerifier --module LeanXMSS
-```
-
-## The registration contracts
-
-`pq_validator_registrations` and `pq_builder_registrations` include the verifier above. Each takes
-a 48-byte BLS key, its post-quantum material (the leanXMSS key) and a leanXMSS proof of
-possession, charges a fee that rises with the requests of the block (EIP-8483's
-`fake_exponential`), and queues a record; a system call from `SYSTEM_ADDRESS` dequeues up to 1024
-records at the end of the block and updates the excess. The builder contract is the validator
-contract with other constants: requests of 1978 bytes instead of 2014, four-word records instead
-of five, and a target of 2 requests per block instead of 512.
-
-**Provenance.** Both are hand-written Geas (`src/pq_validator_registrations/` and
-`src/pq_builder_registrations/` of sys-asm#60 at `fa4dbd67`, with `src/common/fake_expo.eas` and
-`src/common/leanxmss.eas`), assembled by geas v0.3.3. The runtime code is 1297 and 1275 bytes;
-the creation code stores `EXCESS_PRE_FORK` and returns the runtime. The specifications
-(`SpecSyntax.lean` in each directory) were written for these proofs, from EIP-8483 and sys-asm's
-sizes; `SpecChecks.lean` checks that their copy of the verifier is the one of
-`LeanXMSS/SpecSyntax.lean`, and that their computed constants are the numbers in the bytecode.
-
-**The theorems** (in each directory's `Correct.lean`):
+## What is proved
 
 ```lean
 theorem pqValidatorRegistrationsCorrect :
     runtimeRefinementWithWF storageWF noGasBound config pqValidatorRegistrationsBytecode contract
+
 theorem pqValidatorRegistrationsContractCorrect :
     contractRefinementWF storageWF noGasBound config pqValidatorRegistrationsCreationBytecode contract
 ```
 
-and `pqBuilderRegistrationsCorrect`, `pqBuilderRegistrationsContractCorrect` for the builder. The
-first is about every call of the deployed code, the second about deployment followed by every
-call. Both are proved, with no `sorry` and on the axioms `propext`, `Classical.choice` and
-`Quot.sound` only. They cover the four paths of the contract (the system call, a request, the
-fee getter, any other calldata) and the constructor, including static calls (both sides halt at
-the first storage write) and fee loops that do not end within the gas (the bytecode runs out of
-gas, which the refinement allows).
+and `pqBuilderRegistrationsCorrect`, `pqBuilderRegistrationsContractCorrect` for the builder.
 
-**The storage precondition.** The refinement holds on storage where
-`queueHead ≤ queueTail < 2^64` (`storageWF`, in each `Common.lean`). The bytecode computes the slot
-of a queue item without a bound, and the specification's queue is an array of `2^64` items whose
-index is checked; under the precondition the two agree. The deployed contract starts with both at
-0 and only a request at a tail of `2^64 - 1` breaks it, which would take `2^64` requests
-(`PQValidatorRegistrations/HANDOFF.md`, section 6). There is no bound on the starting gas
-(`noGasBound`).
+The first is about the deployed code, at every fork that EquiVM supports (Cancun onward). The
+runtime code, given any message in any world state that satisfies `storageWF`, with any amount of
+gas, either runs out of gas or ends as a run of the specification does:
 
-`PostState.lean` in each directory proves what a successful call leaves, on the bytecode (`Ξ`):
-from storage with `storageWF`, `queueHead ≤ queueTail ≤ 2^64` afterwards
-(`pqValidatorRegistrationsQueueOrdered`), and `storageWF` again unless the call was a request at a
-tail of `2^64 - 1` (`pqValidatorRegistrationsStorageWF`); the same for the builder. By the
-refinement, the specification's post-state is the same account map.
+- on success, with the same return data and the same accounts;
+- with a revert, when the specification reverts;
+- halted by a write in a static call, when the specification is.
 
-**How the proofs are built.** Unlike the verifier's, these proofs are not split into two
-theorems through a model, and no `Boundary.lean` checks a separation. Each path is a bytecode
-trace (`Trace*.lean`) and a run of the specification (`Source*.lean`) stated over shared
-definitions (`FeeModel.lean`, `VerifyModel.lean`, `ReqModel.lean`, `SourceSystemModel.lean`) and
-joined in `Path*.lean`; the verifier's part reuses the model of `LeanXMSS/` (`Model.accepts`).
-Section 8 of each `HANDOFF.md` maps the files.
+The second adds deployment: the creation code stores `EXCESS_PRE_FORK`, as the specification's
+constructor does, and returns that runtime code.
+
+Two things are not covered:
+
+- **Gas.** The theorems say what the code computes when it finishes, not that a given gas limit is
+  enough.
+- **The log of a registration.** The specification has an `emit` where the bytecode has its `LOG0`,
+  but Stele does not model logs, so the logged data is not checked.
+
+### The storage precondition
+
+The refinement assumes two conditions on the queue's indices, together called `storageWF` (in each
+`Common.lean`):
+
+1. **The invariant: `queueHead ≤ queueTail`.** The queue is `queue[queueHead : queueTail]`, and the
+   system call takes its length to be `queueTail - queueHead`. That subtraction wraps, so with the
+   head past the tail the contract would read records that nobody queued.
+2. **The bound: `queueTail < 2^64`.** The bytecode computes the slot of item `i` (`4 + 5 i` for the
+   validator, `4 + 4 i` for the builder) modulo `2^256` and checks no bound. The specification's
+   queue is an array of `2^64` items whose index is checked. Below the bound the slots do not wrap
+   and the two agree; at it, the specification reverts a request that the bytecode accepts.
+
+The bound is an assumption, not an invariant: the bytecode does not enforce it, and a request at a
+tail of `2^64 - 1` breaks it. The invariant is proved for as long as the bound holds.
+
+What is proved about them is proved on the bytecode, in `PostState.lean`
+([validator](LeanXMSS/PQValidatorRegistrations/PostState.lean),
+[builder](LeanXMSS/PQBuilderRegistrations/PostState.lean)).
+
+**Both hold at deployment.** After any successful contract creation with the creation code, the new
+account has the runtime code and `storageWF` holds (`pqValidatorRegistrationsDeployed`,
+`pqBuilderRegistrationsDeployed`). Nothing is assumed of the state before: the EVM refuses to create
+a contract at an address that already has storage, so both indices start at 0, and the constructor
+writes only slot 0. For the validator:
+
+```lean
+theorem pqValidatorRegistrationsDeployed {σ σ₀ σ' : AccountMap} {A A' : Substate}
+    {s o a : AccountAddress} {g p v g' : UInt256} {out : ByteArray} {e : Fin 1025}
+    {ζ : Option ByteArray} {H : BlockHeader} {bv : List ByteArray} {bs : ProcessedBlocks}
+    (hΛ : Lambda fork σ σ₀ A s o g p v pqValidatorRegistrationsCreationBytecode e ζ H bv bs true =
+      (a, σ', g', A', true, out)) :
+    (σ'.getD a default).code = pqValidatorRegistrationsBytecode ∧
+      ∀ I : ExecutionEnv, I.codeOwner = a → storageWF σ' I
+```
+
+**The invariant holds after every successful call** from a state with `storageWF`, and the bound is
+kept by every such call but one:
+
+| Theorem | After a successful call from a state with `storageWF` |
+|---|---|
+| `pqValidatorRegistrationsQueueOrdered`, `pqBuilderRegistrationsQueueOrdered` | `queueHead ≤ queueTail`, and `queueTail ≤ 2^64` |
+| `pqValidatorRegistrationsStorageWF`, `pqBuilderRegistrationsStorageWF` | `storageWF`, if `queueTail` was not `2^64 - 1` before the call |
+
+A request adds one to the tail and no other call increases it, so from deployment it takes `2^64`
+requests to break the bound. Past it, nothing is proved. A call that does not succeed leaves the
+storage as it was. For the validator:
+
+```lean
+theorem pqValidatorRegistrationsStorageWF {σ σ₀ σ' : AccountMap} {A A' : Substate} {I : ExecutionEnv}
+    {g g' : UInt256} {o : ByteArray}
+    (hwf : storageWF σ I) (hcode : I.code = pqValidatorRegistrationsBytecode)
+    (hsize : I.calldata.size < UInt256.size) (htail : (slotWord σ I 3).toNat ≠ 2 ^ 64 - 1)
+    (hΞ : Ξ fork σ σ₀ g A I = .ok (.success (σ', g', A') o)) :
+    storageWF σ' I
+```
+
+### How it is proved
+
+Each contract is proved path by path: the system call, a request, the fee getter, and any other
+calldata. Each path is a trace of the bytecode (`Trace*.lean`) and a run of the specification
+(`Source*.lean`) over shared definitions, joined in `Path*.lean`. Section 8 of each `HANDOFF.md`
+maps the files.
+
+## What is trusted
+
+- **Lean's kernel** and the three axioms above;
+- **evmlean's semantics of the EVM**, in which `CHAINID` is the constant 1;
+- **Stele's semantics** and EquiVM's definitions of refinement;
+- **the specifications**, `SpecSyntax.lean`, and `storageWF`;
+- **the bytecode**, the `Bytecode.lean` and `CreationBytecode.lean` files. The checks below tie
+  these to the pinned artifacts.
+
+That a specification says what EIP-8483 intends is for a reader to judge. Each `HANDOFF.md` has
+the audit of the specification against the bytecode, and where it departs from the EIP.
+
+## The bytecode
+
+The bytecode is sys-asm's own, assembled with geas v0.3.3:
+
+| Contract | Sources in sys-asm | Runtime | Creation |
+|---|---|---|---|
+| validator | `src/pq_validator_registrations/`, `src/common/` | 1297 bytes | 1342 bytes |
+| builder | `src/pq_builder_registrations/`, `src/common/` | 1275 bytes | 1320 bytes |
+
+The sources are pinned under each `contracts/` directory, with their hashes in `sources.sha256`,
+and reproduce the bytecode byte for byte (section 1 of each `HANDOFF.md`).
+
+## Layout
+
+| Path in `LeanXMSS/` | Content |
+|---|---|
+| `PQValidatorRegistrations/` | the validator contract |
+| `PQBuilderRegistrations/` | the builder contract |
+| `Verifier/` | definitions and lemmas about the inlined signature check, which both proofs use |
+| `Deployment.lean` | a lemma about contract creation in the EVM, which both proofs use |
+| `RegistrationTest.lean`, `vectors/` | the differential test of the two contracts, and its signed requests |
+
+The two contract directories have the same files:
+
+| Path | Content |
+|---|---|
+| `SpecSyntax.lean`, `Spec.lean` | the specification, and its configuration |
+| `SpecChecks.lean` | checks of the specification's constants and of its signature check |
+| `Correct.lean` | the refinement theorems |
+| `Common.lean` | the storage precondition, `storageWF` |
+| `PostState.lean` | what deployment and calls leave of the storage precondition |
+| `Fallback.lean`, `Path*.lean` | the paths of a call |
+| `Constructor.lean` | the creation code |
+| `Trace*.lean` | the bytecode's side of each path |
+| `Source*.lean` | the specification's side of each path |
+| `FeeModel.lean`, `VerifyModel.lean`, `ReqModel.lean`, `ReqLeaf.lean`, `SourceSystemModel.lean` | the definitions the two sides share |
+| `Bytecode.lean`, `CreationBytecode.lean`, `Selectors.lean`, `*Blocks_*.lean` | generated: the bytecode, its disassembly and its block summaries |
+| `HANDOFF.md` | provenance, and the audit of the specification against the bytecode |
+| `*.report.md` | the bytecode report |
+| `contracts/`, `runtime.hex`, `creation.hex`, `sources.sha256` | the pinned sources and artifacts |
+
+## Build
 
 ```sh
-lake build LeanXMSS.PQValidatorRegistrations.Correct LeanXMSS.PQBuilderRegistrations.Correct
-echo 'import LeanXMSS.PQValidatorRegistrations.Correct
-import LeanXMSS.PQBuilderRegistrations.Correct
+lake exe cache get                      # Mathlib's compiled files
+lake build
+```
+
+## Checks
+
+```sh
+# The axioms of the theorems: [propext, Classical.choice, Quot.sound]
+lake env lean --stdin <<'EOF'
+import LeanXMSS.PQValidatorRegistrations.Correct
 import LeanXMSS.PQValidatorRegistrations.PostState
+import LeanXMSS.PQBuilderRegistrations.Correct
 import LeanXMSS.PQBuilderRegistrations.PostState
 #print axioms LeanXMSS.PQValidatorRegistrations.pqValidatorRegistrationsCorrect
 #print axioms LeanXMSS.PQValidatorRegistrations.pqValidatorRegistrationsContractCorrect
+#print axioms LeanXMSS.PQValidatorRegistrations.pqValidatorRegistrationsStorageWF
+#print axioms LeanXMSS.PQValidatorRegistrations.pqValidatorRegistrationsDeployed
 #print axioms LeanXMSS.PQBuilderRegistrations.pqBuilderRegistrationsCorrect
 #print axioms LeanXMSS.PQBuilderRegistrations.pqBuilderRegistrationsContractCorrect
-#print axioms LeanXMSS.PQValidatorRegistrations.pqValidatorRegistrationsStorageWF
-#print axioms LeanXMSS.PQBuilderRegistrations.pqBuilderRegistrationsStorageWF' > /tmp/reg-axioms.lean && lake env lean /tmp/reg-axioms.lean
-lake build LeanXMSS.PQValidatorRegistrations.SpecChecks LeanXMSS.PQBuilderRegistrations.SpecChecks
+#print axioms LeanXMSS.PQBuilderRegistrations.pqBuilderRegistrationsStorageWF
+#print axioms LeanXMSS.PQBuilderRegistrations.pqBuilderRegistrationsDeployed
+EOF
+grep -rnwE "sorry|native_decide|bv_decide|^axiom" --include='*.lean' LeanXMSS   # nothing
 
-# the specifications against the bytecode: targeted cases, then the suite's generated ones
+# The pinned sources and artifacts, and the Lean files generated from them
+for N in PQValidatorRegistrations PQBuilderRegistrations; do
+  python3 .lake/packages/EquiVM/scripts/scaffold.py check \
+    --dir LeanXMSS/$N --contract $N --module LeanXMSS.$N
+done
+
+# The specifications against the bytecode, on signed requests and generated cases (over an hour)
 lake env lean --run LeanXMSS/RegistrationTest.lean 50
-
-# proofs of possession for chain 1 (evmlean's CHAINID), for the run above
-python3 -I LeanXMSS/vectors/pop/sign_pop.py > LeanXMSS/vectors/pop/requests.txt
 ```

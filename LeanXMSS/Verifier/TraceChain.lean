@@ -1,4 +1,4 @@
-import LeanXMSS.TraceBuf
+import LeanXMSS.Verifier.TraceBuf
 
 /-!
 # The EVM trace, part 2: one chain (pc 261–594)

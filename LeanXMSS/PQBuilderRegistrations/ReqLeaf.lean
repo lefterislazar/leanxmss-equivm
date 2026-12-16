@@ -1,5 +1,5 @@
-import LeanXMSS.TraceMem
-import LeanXMSS.Bytes
+import LeanXMSS.Verifier.TraceMem
+import LeanXMSS.Verifier.Bytes
 
 /-!
 # The leaf index of a request

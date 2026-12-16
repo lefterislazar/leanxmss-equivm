@@ -32,7 +32,7 @@ The pinned copies are under [contracts](contracts/), with the upstream paths, an
 The bytecode reproduces from the pinned sources:
 
 ```sh
-cd LeanXMSS/contracts/sys-asm/src/common
+cd LeanXMSS/Verifier/contracts/sys-asm/src/common
 geas -a -no-nl leanxmss_test.eas | cmp - ../../bytecode/leanxmss_test/main.hex
 ```
 
@@ -43,7 +43,7 @@ commits: the head only updates the copy of the test vectors.
 Generated, from the repository root:
 
 ```sh
-D=LeanXMSS; M=LeanXMSS
+D=LeanXMSS/Verifier; M="LeanXMSS.Verifier --namespace LeanXMSS"   # the files are in Verifier/, the names in LeanXMSS
 python3 scripts/scaffold.py lean     --dir $D --contract LeanXmssVerifier --module $M
 python3 scripts/scaffold.py blocks   --dir $D --contract LeanXmssVerifier --module $M
 python3 scripts/bytecode_report.py $D --name LeanXmssVerifier --output $D/LeanXmssVerifier.report.md
@@ -78,8 +78,8 @@ agree and the execution is successful exactly when the vector's output is `true`
 verifies is also run with call value 1 and in static mode.
 
 ```
-lake env lean --run LeanXMSS/VectorTest.lean
-LeanXmssVerifier vectors (LeanXMSS/vectors/cases.txt): 98 cases from 64 vectors, 98 pass (51 successful), 0 fail
+lake env lean --run LeanXMSS/Verifier/VectorTest.lean
+LeanXmssVerifier vectors (LeanXMSS/Verifier/vectors/cases.txt): 98 cases from 64 vectors, 98 pass (51 successful), 0 fail
 ```
 
 [vectors/cases.txt](vectors/cases.txt) has 64 of the 756 vectors: the 12 of leanVM, the first

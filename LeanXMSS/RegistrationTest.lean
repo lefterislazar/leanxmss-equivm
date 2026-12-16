@@ -13,7 +13,7 @@ specification in the executable Stele semantics, the results compared with the c
 `runtimeRefinementFor`, storage included) on cases that the suite's generator cannot make:
 
 * requests of 2014 (validator) and 1978 (builder) bytes, with proofs of possession that verify
-  (`vectors/pop/requests.txt`, signed for chain 1 by `vectors/pop/sign_pop.py`) and with one
+  (`vectors/requests.txt`, signed for chain 1 by `vectors/sign_pop.py`) and with one
   byte changed in each of their parts;
 * the fee getter and the request at every kind of excess (`EXCESS_PRE_FORK`, `EXCESS_INHIBITOR`,
   zero, a dynamic one) and request count (below, at and above the target);
@@ -321,7 +321,7 @@ def runLayout (L : Layout) (requests : List Request) : IO Bool := do
 
 def main (args : List String) : IO UInt32 := do
   let count := (args.head? >>= String.toNat?).getD 50
-  let lines := (← IO.FS.lines "LeanXMSS/vectors/pop/requests.txt").toList.filter (· != "")
+  let lines := (← IO.FS.lines "LeanXMSS/vectors/requests.txt").toList.filter (· != "")
   let requests ← lines.mapM fun l => match parseRequest l with
     | .ok r => pure r
     | .error e => throw (IO.userError e)

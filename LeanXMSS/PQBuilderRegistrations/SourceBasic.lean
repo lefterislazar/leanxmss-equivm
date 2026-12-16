@@ -1,15 +1,15 @@
-import LeanXMSS.SourceVerify
+import LeanXMSS.Verifier.SourceVerify
 import LeanXMSS.PQBuilderRegistrations.Spec
 
 /-!
 # PQBuilderRegistrations: Stele evaluation helpers over frames of `contract`
 
 The statement-by-statement rules (`bl_*`, `br_*`, `bo_*`) and the internal-call rule of
-`LeanXMSS/SourceBasic.lean`, over a frame of this contract instead of the verifier's.  The
+`LeanXMSS/Verifier/SourceBasic.lean`, over a frame of this contract instead of the verifier's.  The
 contract-independent evaluation facts (`ev_*`, `evx_*`, `bo_*` on values, `enc_*`, `cast_*`, the
-`lk`, `lkx` and `evd` tactics) are the ones of `LeanXMSS/SourceBasic.lean`, imported.
+`lk`, `lkx` and `evd` tactics) are the ones of `LeanXMSS/Verifier/SourceBasic.lean`, imported.
 
-The rules below differ from those of `LeanXMSS/SourceBasic.lean` only in the contract of the
+The rules below differ from those of `LeanXMSS/Verifier/SourceBasic.lean` only in the contract of the
 frame (`fr`), and their proofs are the same.  -- LIBRARY CANDIDATE: `Reasoning.SteleBody`, stated
 over a frame `{ contract := C, … }` for any `C` (it would then serve both files).
 -/

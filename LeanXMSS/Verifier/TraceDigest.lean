@@ -1,4 +1,4 @@
-import LeanXMSS.TraceMem
+import LeanXMSS.Verifier.TraceMem
 
 /-!
 # The EVM trace, part 1: the size check, the digest and the codeword check (pc 0–209)

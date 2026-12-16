@@ -23,7 +23,7 @@ variable {fork : Ethereum.Fork}
 section Eval
 variable {cfg : Config} {st : Frame} {evm : EVM.State}
 
--- LIBRARY CANDIDATE: with the `evx_*` of `LeanXMSS/SourceBasic.lean`
+-- LIBRARY CANDIDATE: with the `evx_*` of `LeanXMSS/Verifier/SourceBasic.lean`
 @[leanxmss_ev] theorem evx_gt (a b : Expr) :
     evalExpr? cfg st evm (.binary .gt a b) =
       bind (evalExpr? cfg st evm a) (fun x => bind (evalExpr? cfg st evm b) (fun y => evalBinaryOp? .gt x y)) := by

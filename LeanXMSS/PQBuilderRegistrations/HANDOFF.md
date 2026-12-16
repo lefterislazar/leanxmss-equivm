@@ -30,7 +30,7 @@ and 2484 bytes of calldata; sys-asm has 36, 1894 and 1978.
 ## 2. Differential run
 
 The same run as the validator's (`lake env lean --run LeanXMSS/RegistrationTest.lean 50`), with
-the two builder requests of `../vectors/pop/requests.txt`. There is no unsigned part of
+the two builder requests of `../vectors/requests.txt`. There is no unsigned part of
 `pq_data` to change, and the validator's requests are the wrong size here. The sequence checks
 that the system call returns `caller ‖ input[0 : 84]`. The disagreements of the generated cases
 are system calls on storage that breaks `storageWF`, as for the validator (its section 2).

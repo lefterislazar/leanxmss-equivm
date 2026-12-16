@@ -1,8 +1,10 @@
+import LeanXMSS.Deployment
+import LeanXMSS.PQValidatorRegistrations.Constructor
 import LeanXMSS.PQValidatorRegistrations.PathRequest
 import LeanXMSS.PQValidatorRegistrations.PathSystem
 
 /-!
-# The queue indices after a call
+# The queue indices after a call, and after deployment
 
 `storageWF` (`queueHead ≤ queueTail < 2^64`) is the precondition of the refinement. This file
 shows what a successful call leaves: on every path, `queueHead ≤ queueTail ≤ tail₀ + 1`
@@ -14,6 +16,9 @@ The statements are about the bytecode (`Ξ`), from its traces: the system call
 (`trace_sys`, `sySysMap`), a request (`trace_request`, `reqMap`), the fee getter (the storage
 is unchanged) and every revert, static halt or run out of gas (no post-state). The refinement
 gives the same account map to the specification whenever the bytecode succeeds.
+
+`pqValidatorRegistrationsDeployed` is where the induction starts: after a successful deployment, the
+new account has the runtime code and `storageWF` holds.
 -/
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
@@ -266,5 +271,59 @@ theorem pqValidatorRegistrationsStorageWF {σ σ₀ σ' : AccountMap} {A A' : Su
     storageWF σ' I := by
   obtain ⟨h1, h2⟩ := queueAfter hwf hcode hsize σ' g' A' o hΞ
   exact ⟨h1, by have := hwf.2; omega⟩
+
+/-! ## After deployment -/
+
+/-- A successful run of the creation code stores `EXCESS_PRE_FORK` at slot 0, changes nothing
+else, and returns the runtime code. -/
+theorem ctor_post {σ σ₀ σ' : AccountMap} {A A' : Substate} {I : ExecutionEnv} {g g' : UInt256}
+    {o : ByteArray} (hcode : I.code = pqValidatorRegistrationsCreationBytecode) (hperm : I.perm = true)
+    (hΞ : Ξ fork σ σ₀ g A I = .ok (.success (σ', g', A') o)) :
+    σ' = sstoreAccountMap I.codeOwner σ ⟨0⟩ preForkWord ∧ o = pqValidatorRegistrationsBytecode := by
+  have hinit : RD fork (pqValidatorRegistrationsCreationBytecode ++ ByteArray.empty) I
+      (Sat256.ofUInt256 g) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (UInt256.ofNat 0) []
+      ByteArray.empty (UInt256.ofNat 0) ByteArray.empty σ 0 0 := by
+    simpa only [ByteArray.append_empty] using RD.initState (fork := fork) (σ := σ) (σ₀ := σ₀)
+      (A := A) (g := Sat256.ofUInt256 g) hcode
+  have hret := pqValidatorRegistrationsCreationBlocks.pqValidatorRegistrationsCreation_block_0
+    (by simp) hperm hinit
+  rw [ctor_output, ByteArray.append_empty] at hret
+  rcases hret with hoog | ⟨s', hX, hM⟩
+  · rw [Xi_error_of_X (by rw [hcode]; exact hoog)] at hΞ; cases hΞ
+  · rw [Xi_success_of_X (by rw [hcode]; exact hX)] at hΞ
+    simp only [Except.ok.injEq, ExecutionResult.success.injEq, Prod.mk.injEq] at hΞ
+    exact ⟨hΞ.1.1.symm.trans hM, hΞ.2.symm⟩
+
+/-- After a successful deployment at `a`, the account `a` has the runtime code, and `storageWF`
+holds of its storage: both queue indices are 0.  Nothing is assumed of the accounts before it. -/
+theorem pqValidatorRegistrationsDeployed {σ σ₀ σ' : AccountMap} {A A' : Substate}
+    {s o a : AccountAddress} {g p v g' : UInt256} {out : ByteArray} {e : Fin 1025}
+    {ζ : Option ByteArray} {H : BlockHeader} {bv : List ByteArray} {bs : ProcessedBlocks}
+    (hΛ : Lambda fork σ σ₀ A s o g p v pqValidatorRegistrationsCreationBytecode e ζ H bv bs true =
+      (a, σ', g', A', true, out)) :
+    (σ'.getD a default).code = pqValidatorRegistrationsBytecode ∧
+      ∀ I : ExecutionEnv, I.codeOwner = a → storageWF σ' I := by
+  obtain ⟨σ₁, σ₂, A₁, A₂, g₂, J, r, hcode, rfl, hperm, hempty, hΞ, rfl⟩ := lambda_success hΛ
+  obtain ⟨rfl, rfl⟩ := ctor_post hcode hperm hΞ
+  refine ⟨by rw [Std.ExtTreeMap.getD_insert_self], fun I hI => ?_⟩
+  have hget : ∀ M : AccountMap, (M.get? J.codeOwner).getD default = M.getD J.codeOwner default :=
+    fun M => by rw [Std.ExtTreeMap.getD_eq_getD_getElem?]; rfl
+  -- The queue indices are those of the storage before the constructor ran, which is empty.
+  have hslot : ∀ n, UInt256.ofNat n ≠ ⟨0⟩ →
+      slotWord ((sstoreAccountMap J.codeOwner σ₁ ⟨0⟩ preForkWord).insert J.codeOwner
+        { (sstoreAccountMap J.codeOwner σ₁ ⟨0⟩ preForkWord).getD J.codeOwner default with
+          code := pqValidatorRegistrationsBytecode }) I n = UInt256.ofNat 0 := by
+    intro n hn
+    have h1 := solcSlotWord_sstore_ne' σ₁ J (UInt256.ofNat n) ⟨0⟩ preForkWord hn
+    rw [← slotWord_solc, ← slotWord_solc] at h1
+    have h2 : slotWord σ₁ J n = UInt256.ofNat 0 := by
+      unfold slotWord
+      rw [hget, hempty]; exact Std.ExtTreeMap.getD_empty
+    rw [← h2, ← h1]
+    unfold slotWord
+    rw [hI, hget, hget, Std.ExtTreeMap.getD_insert_self]
+  unfold storageWF
+  rw [hslot 2 (by decide), hslot 3 (by decide)]
+  decide
 
 end LeanXMSS.PQValidatorRegistrations

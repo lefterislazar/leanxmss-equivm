@@ -1,5 +1,5 @@
 import LeanXMSS.PQBuilderRegistrations.Spec
-import LeanXMSS.Spec
+import LeanXMSS.Verifier.Spec
 
 /-!
 # PQBuilderRegistrations: checks of the specification
@@ -7,7 +7,7 @@ import LeanXMSS.Spec
 Facts about the specification alone, checked when this file is compiled.
 
 * The verifier is the one of the leanXMSS refinement: the last constants and functions of
-  `contract` are those of `LeanXMSS/SpecSyntax.lean` (`LeanXmssReference.sol`), unchanged, so its
+  `contract` are those of `LeanXMSS/Verifier/SpecSyntax.lean` (`LeanXmssReference.sol`), unchanged, so its
   lemmas about `verify` and `leafIndex` carry over.
 * The constants computed from others are the bytecode's numbers, and `POP_DOMAIN`, the keccak of
   its string, is the word that the bytecode pushes.

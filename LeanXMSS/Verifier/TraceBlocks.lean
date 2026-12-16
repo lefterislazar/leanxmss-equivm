@@ -1,4 +1,4 @@
-import LeanXMSS.TraceChain
+import LeanXMSS.Verifier.TraceChain
 
 /-!
 # The blocks of the chain loop, in the shapes of `TraceChain.lean`

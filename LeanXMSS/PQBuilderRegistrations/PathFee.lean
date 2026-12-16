@@ -1,6 +1,6 @@
 import LeanXMSS.PQBuilderRegistrations.TraceFee
 import LeanXMSS.PQBuilderRegistrations.SourceFallback
-import LeanXMSS.TraceDigest
+import LeanXMSS.Verifier.TraceDigest
 
 /-!
 # The paths of the fee: the fee getter and the other sizes

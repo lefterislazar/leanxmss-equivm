@@ -1,4 +1,4 @@
-import LeanXMSS.TraceDigest
+import LeanXMSS.Verifier.TraceDigest
 
 /-!
 # The memory of the chain loop (pc 261–594)

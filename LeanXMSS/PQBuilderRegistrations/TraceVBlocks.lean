@@ -1,4 +1,4 @@
-import LeanXMSS.TracePath
+import LeanXMSS.Verifier.TracePath
 import LeanXMSS.PQBuilderRegistrations.VerifyModel
 import LeanXMSS.PQBuilderRegistrations.RuntimeBlocks_002
 import LeanXMSS.PQBuilderRegistrations.RuntimeBlocks_003
@@ -8,7 +8,7 @@ import LeanXMSS.PQBuilderRegistrations.RuntimeBlocks_005
 /-!
 # The verifier of `PQBuilderRegistrations`: the blocks of the chain loop (pc 523–856)
 
-The verifier of this bytecode is the one of `LeanXMSS/` from its pc 210 on, at pc + 262, with
+The verifier of this bytecode is the one of `LeanXMSS/Verifier/` from its pc 210 on, at pc + 262, with
 its calldata loads of the signature at + 12.  `TraceChain.lean` states its chain lemmas over the parent bytecode;
 here they are restated over any bytecode `code` and any return data `rd` (`GReach`, `GHashBlock`,
 `GTestBlock`, `GHeadBlock`: LIBRARY CANDIDATE, they are contract-independent), and instantiated with

@@ -3,8 +3,8 @@ import LeanXMSS.PQBuilderRegistrations.SourceReqTail
 import LeanXMSS.PQBuilderRegistrations.SourceVerifier
 import LeanXMSS.PQBuilderRegistrations.VerifyModel
 import LeanXMSS.PQBuilderRegistrations.SpecChecks
-import LeanXMSS.SourceHash
-import LeanXMSS.SpecModel
+import LeanXMSS.Verifier.SourceHash
+import LeanXMSS.Verifier.SpecModel
 import LeanXMSS.PQBuilderRegistrations.TraceVDigest
 
 /-!

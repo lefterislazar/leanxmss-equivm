@@ -3,9 +3,9 @@ import LeanXMSS.PQBuilderRegistrations.SourceBasic
 /-!
 # PQBuilderRegistrations: the verifier of the specification
 
-`verify` and its callees are the functions of `LeanXMSS/SpecSyntax.lean`, copied into this
+`verify` and its callees are the functions of `LeanXMSS/Verifier/SpecSyntax.lean`, copied into this
 contract (`SpecChecks.lean` checks the copy).  Each returns its model function of
-`LeanXMSS/Model.lean`, as in `LeanXMSS/SourceHash.lean`, `SourceChains.lean` and
+`LeanXMSS/Verifier/Model.lean`, as in `LeanXMSS/Verifier/SourceHash.lean`, `SourceChains.lean` and
 `SourceVerify.lean`, whose statements and proofs these are, over a frame of this contract.  The
 model functions and the contract-independent facts about them (`digitsArr`, `sIdx`, `sDig`,
 `sReached`, `sVerify`, …) are those files', imported.

@@ -1,4 +1,4 @@
-import LeanXMSS.SourceBasic
+import LeanXMSS.Verifier.SourceBasic
 
 /-!
 # LeanXmssVerifier: the hash helpers of the specification

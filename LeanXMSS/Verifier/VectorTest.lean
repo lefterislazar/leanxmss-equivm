@@ -1,10 +1,10 @@
-import LeanXMSS.DiffTarget
+import LeanXMSS.Verifier.DiffTarget
 
 /-!
 # LeanXmssVerifier: the specification against the bytecode on the leanXMSS test vectors
 
 ```
-lake env lean --run LeanXMSS/VectorTest.lean [file]
+lake env lean --run LeanXMSS/Verifier/VectorTest.lean [file]
 ```
 
 `lake exe stele-difftest --only LeanXmssVerifier` only reaches the size check: the bytecode has
@@ -14,7 +14,7 @@ specification in the executable Stele semantics, the two results compared with t
 `runtimeRefinementFor`) on the test vectors of `ethereum/leanxmss-evm-verifier`, as
 `ethereum/sys-asm` copies them (`HANDOFF.md` has the commits).
 
-`file` (default `LeanXMSS/vectors/cases.txt`) has a case per line,
+`file` (default `LeanXMSS/Verifier/vectors/cases.txt`) has a case per line,
 `<path> <output> <calldata hex>`, written by `vectors/select_vectors.py`: the output is the one
 of the case's `data.yaml`, and the calldata is `public_key ‖ message ‖ signature`.
 
@@ -77,7 +77,7 @@ def passes (verifies : Bool) (v : Verdict) : Bool :=
   | _ => false
 
 def main (args : List String) : IO UInt32 := do
-  let file := args.headD "LeanXMSS/vectors/cases.txt"
+  let file := args.headD "LeanXMSS/Verifier/vectors/cases.txt"
   let lines := (← IO.FS.lines file).toList.filter (· != "")
   let mut cases := 0
   let mut successful := 0

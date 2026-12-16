@@ -1,5 +1,5 @@
-import LeanXMSS.BytecodeModel
-import LeanXMSS.SpecModel
+import LeanXMSS.Verifier.BytecodeModel
+import LeanXMSS.Verifier.SpecModel
 import Stele.Refine
 
 /-!

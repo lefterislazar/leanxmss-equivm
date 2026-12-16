@@ -1,4 +1,4 @@
-import LeanXMSS.SourceVerify
+import LeanXMSS.Verifier.SourceVerify
 
 /-!
 # The specification follows the model

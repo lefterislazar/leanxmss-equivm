@@ -1,4 +1,4 @@
-import LeanXMSS.SourceHash
+import LeanXMSS.Verifier.SourceHash
 
 /-!
 # LeanXmssVerifier: the chains and the tree of the specification

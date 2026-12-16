@@ -1,13 +1,13 @@
 """Proofs of possession for the registration contracts, on chain 1.
 
-    python3 -I LeanXMSS/vectors/pop/sign_pop.py > LeanXMSS/vectors/pop/requests.txt
+    python3 -I LeanXMSS/vectors/sign_pop.py > LeanXMSS/vectors/requests.txt
 
 The test vectors of `ethereum/leanxmss-evm-verifier` (`leanxmss_pop.json`) are for chain 0x7a69,
 and evmlean's `CHAINID` is 1, so none of them registers in the differential run.  This signs new
 ones with a leanXMSS key over the single leaf 0: random chain starts, their ends hashed three
 times, the leaf, random siblings for the 32 levels and the root they reach.  The randomizer is
 searched until the digest of the message is a codeword.  Everything follows the specification,
-`LeanXMSS/SpecSyntax.lean`; the script checks each signature with its own copy of `verify`, and
+`LeanXMSS/Verifier/SpecSyntax.lean`; the script checks each signature with its own copy of `verify`, and
 the differential run checks it on the bytecode.
 
 Each output line is `<name> <bls_pubkey hex> <pq_data hex> <signature hex>`.  The randomness is
