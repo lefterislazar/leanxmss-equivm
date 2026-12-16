@@ -295,7 +295,8 @@ theorem ctor_post {σ σ₀ σ' : AccountMap} {A A' : Substate} {I : ExecutionEn
     exact ⟨hΞ.1.1.symm.trans hM, hΞ.2.symm⟩
 
 /-- After a successful deployment at `a`, the account `a` has the runtime code, and `storageWF`
-holds of its storage: both queue indices are 0.  Nothing is assumed of the accounts before it. -/
+holds of its storage: both queue indices are 0.  We assume that the storage is empty before the
+constructor runs, as `Lambda` has it (`lambda_success`). -/
 theorem pqValidatorRegistrationsDeployed {σ σ₀ σ' : AccountMap} {A A' : Substate}
     {s o a : AccountAddress} {g p v g' : UInt256} {out : ByteArray} {e : Fin 1025}
     {ζ : Option ByteArray} {H : BlockHeader} {bv : List ByteArray} {bs : ProcessedBlocks}

@@ -187,9 +187,8 @@ What is proved about them is proved on the bytecode, in `PostState.lean`
 
 **Both hold at deployment.** After any successful contract creation with the creation code, the new
 account has the runtime code and `storageWF` holds (`pqValidatorRegistrationsDeployed`,
-`pqBuilderRegistrationsDeployed`). Nothing is assumed of the state before: the EVM refuses to create
-a contract at an address that already has storage, so both indices start at 0, and the constructor
-writes only slot 0. For the validator:
+`pqBuilderRegistrationsDeployed`). We assume that the storage of the new account is empty before
+the constructor runs. For the validator:
 
 ```lean
 theorem pqValidatorRegistrationsDeployed {σ σ₀ σ' : AccountMap} {A A' : Substate}
