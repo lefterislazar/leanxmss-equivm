@@ -1,11 +1,11 @@
-name = "LeanXMSS"
+name = "leanxmss-equivm"
 version = "0.1.0"
-defaultTargets = ["LeanXMSS"]
+defaultTargets = ["leanxmss-equivm"]
 
 # The kernel check of a bytecode file recurses once per byte; EquiVM builds its benchmarks with
 # the same stack.
 [[lean_lib]]
-name = "LeanXMSS"
+name = "leanxmss-equivm"
 globs = ["LeanXMSS.+"]
 weakLeanArgs = ["--tstack=32768"]
 
